@@ -23,7 +23,7 @@ public final class CronEngine {
     /**
      * Directive de pause au milieu d'une liste de commandes.
      * Accepte "wait: 5", "wait 5", "delay: 5", "delay 5".
-     * Remplace la commande /timer de MC-Cron, dont l'unite etait la seconde.
+     * La duree de la pause est en secondes.
      */
     private static final Pattern WAIT = Pattern.compile(
         "^(?:wait|delay)\\s*:?\\s*(\\d+)$", Pattern.CASE_INSENSITIVE);
@@ -33,7 +33,7 @@ public final class CronEngine {
      * La commande part 30 s apres le declenchement, et la liste continue
      * immediatement — plusieurs "+N" se declenchent donc en parallele.
      * <p>
-     * Reproduit exactement "timer N commande" de SRV-Cron. A ne pas melanger
+     * A ne pas melanger
      * avec "wait:" dans une meme tache : celui-ci est sequentiel et cumulatif.
      * DOTALL parce qu'une commande peut tenir sur plusieurs lignes.
      */
@@ -41,7 +41,7 @@ public final class CronEngine {
         "^\\+(\\d+)\\s+(.+)$", Pattern.DOTALL);
 
     /**
-     * MC-Cron plafonnait /timer a 300 s ; on garde une borne du meme ordre.
+     * Plafond d'une pause ou d'un decalage, en secondes (une heure).
      */
     private static final long MAX_WAIT_SECONDS = 3600;
 

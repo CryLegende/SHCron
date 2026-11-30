@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Verifie que "+N commande" reproduit "timer N commande" de SRV-Cron :
+ * Verifie que "+N commande" part N secondes apres le declenchement :
  * decalage absolu depuis le debut de la tache, en parallele.
  */
 public class OffsetTest {

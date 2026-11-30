@@ -5,10 +5,10 @@ main: org.Cry_Legende.sHCron.bukkit.SHCronBukkit
 # comme sur les Purpur recents, tant que les API utilisees existent encore.
 api-version: '1.13'
 author: Cry_Legende
-description: Planificateur de commandes (remplace MC-Cron)
+description: Planificateur de commandes
 folia-supported: false
 # Optionnel. Present -> les placeholders des commandes sont resolus en contexte
-# serveur, comme le faisait SRV-Cron. Absent -> les commandes partent telles quelles.
+# serveur. Absent -> les commandes partent telles quelles.
 softdepend: [PlaceholderAPI]
 
 commands:

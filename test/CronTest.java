@@ -34,7 +34,7 @@ public class CronTest {
     }
 
     public static void main(String[] args) {
-        // La tache de redemarrage reprise de MC-Cron
+        // Une tache de redemarrage a 3 h, tous les 4 jours
         expect("0 3 */4 * *", "2026-08-01T03:00", true);
         expect("0 3 */4 * *", "2026-08-05T03:00", true);
         expect("0 3 */4 * *", "2026-08-09T03:00", true);
