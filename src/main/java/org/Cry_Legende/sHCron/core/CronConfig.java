@@ -3,7 +3,6 @@ package org.Cry_Legende.sHCron.core;
 import org.yaml.snakeyaml.Yaml;
 
 import java.io.InputStream;
-import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,18 +16,26 @@ import java.util.Map;
  */
 public final class CronConfig {
 
+    /** Sections dont les entrées sont celles de l'utilisateur : les exemples du jar n'y sont jamais ajoutés. */
+    private static final String[] CONTENT = {"jobs", "startup.commands"};
+
+    /** Plafond d'une pause, d'un décalage ou d'une attente sans "max-wait-seconds", en secondes (une heure). */
+    private static final long DEFAULT_MAX_WAIT_SECONDS = 3600;
+
     private final ZoneId zone;
     private final boolean logExecutions;
+    private final long maxWaitSeconds;
     private final boolean startupEnabled;
     private final int startupDelaySeconds;
     private final List<String> startupCommands;
     private final List<CronJob> jobs;
     private final List<String> warnings;
 
-    private CronConfig(ZoneId zone, boolean logExecutions, boolean startupEnabled,
+    private CronConfig(ZoneId zone, boolean logExecutions, long maxWaitSeconds, boolean startupEnabled,
                        int startupDelaySeconds, List<String> startupCommands, List<CronJob> jobs, List<String> warnings) {
         this.zone = zone;
         this.logExecutions = logExecutions;
+        this.maxWaitSeconds = maxWaitSeconds;
         this.startupEnabled = startupEnabled;
         this.startupDelaySeconds = startupDelaySeconds;
         this.startupCommands = List.copyOf(startupCommands);
@@ -42,7 +49,7 @@ public final class CronConfig {
             return read(platform);
         } catch (ConfigError e) {
             platform.error("config.yml illisible, aucune tache ne sera planifiee", e);
-            return new CronConfig(ZoneId.systemDefault(), true, false, 0, List.of(), List.of(), List.of());
+            return new CronConfig(ZoneId.systemDefault(), true, DEFAULT_MAX_WAIT_SECONDS, false, 0, List.of(), List.of(), List.of());
         }
     }
 
@@ -71,8 +78,16 @@ public final class CronConfig {
 
         List<String> warnings = new ArrayList<>();
         Map<String, Object> root = Map.of();
-        try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-            Object loaded = new Yaml().load(reader);
+        String text;
+        try {
+            text = Files.readString(file, StandardCharsets.UTF_8);
+            new Yaml().load(text);
+        } catch (Exception e) {
+            throw new ConfigError("config.yml", e);
+        }
+        text = FichierYaml.completer(platform, file, "config.yml", text, CONTENT);
+        try {
+            Object loaded = new Yaml().load(text);
             if (loaded instanceof Map<?, ?> m) {
                 root = (Map<String, Object>) m;
             }
@@ -94,6 +109,8 @@ public final class CronConfig {
         }
 
         boolean logExec = bool(root, "log-executions", true);
+        Object maxWait = root.get("max-wait-seconds");
+        long maxWaitSeconds = maxWait instanceof Number n && n.longValue() > 0 ? n.longValue() : DEFAULT_MAX_WAIT_SECONDS;
 
         Map<String, Object> startup = section(root, "startup");
         boolean startupEnabled = bool(startup, "enabled", false);
@@ -132,7 +149,7 @@ public final class CronConfig {
             }
         }
 
-        return new CronConfig(zone, logExec, startupEnabled, startupDelay, startupCommands, jobs, warnings);
+        return new CronConfig(zone, logExec, maxWaitSeconds, startupEnabled, startupDelay, startupCommands, jobs, warnings);
     }
 
     private static void warn(Platform platform, List<String> warnings, String text) {
@@ -187,6 +204,11 @@ public final class CronConfig {
 
     public boolean logExecutions() {
         return logExecutions;
+    }
+
+    /** Plafond d'une pause "wait:", d'un décalage "+N" ou d'une attente "until", en secondes. */
+    public long maxWaitSeconds() {
+        return maxWaitSeconds;
     }
 
     public boolean startupEnabled() {

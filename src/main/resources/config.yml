@@ -24,6 +24,7 @@
 #
 # timezone : fuseau des expressions cron (vide : fuseau du système).
 # log-executions : écrire chaque commande exécutée dans la console.
+# max-wait-seconds : plafond, en secondes, d'un "wait:", d'un "+N" et du délai d'un "until".
 # startup : commandes lancées une fois au démarrage, après delay-seconds.
 # jobs.<nom> : enabled, cron, commands. "cron: manual" : tâche sans horaire, lancée seulement par /shcron run.
 #
@@ -47,6 +48,8 @@
 
 timezone: Europe/Paris
 log-executions: true
+# Plafond d'une pause "wait:", d'un décalage "+N" et du délai d'un "until", en secondes (3600 = une heure)
+max-wait-seconds: 3600
 startup:
   enabled: true
   delay-seconds: 15

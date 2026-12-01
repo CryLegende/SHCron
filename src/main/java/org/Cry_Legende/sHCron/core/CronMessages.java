@@ -4,7 +4,6 @@ import org.yaml.snakeyaml.Yaml;
 
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -50,9 +49,17 @@ public final class CronMessages {
         } catch (Exception e) {
             throw new ConfigError("messages.yml", e);
         }
-        try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+        String text;
+        try {
+            text = Files.readString(file, StandardCharsets.UTF_8);
+            new Yaml().load(text);
+        } catch (Exception e) {
+            throw new ConfigError("messages.yml", e);
+        }
+        text = FichierYaml.completer(platform, file, "messages.yml", text);
+        try {
             Map<String, String> read = new HashMap<>(bundled);
-            read.putAll(flatten(new Yaml().load(reader)));
+            read.putAll(flatten(new Yaml().load(text)));
             return read;
         } catch (Exception e) {
             throw new ConfigError("messages.yml", e);

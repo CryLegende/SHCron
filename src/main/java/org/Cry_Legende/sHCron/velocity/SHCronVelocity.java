@@ -23,7 +23,7 @@ import java.util.List;
 @Plugin(
     id = "shcron",
     name = "SHCron",
-    version = "1.3",
+    version = "1.5",
     description = "Planificateur de commandes",
     authors = {"Cry_Legende"}
 )

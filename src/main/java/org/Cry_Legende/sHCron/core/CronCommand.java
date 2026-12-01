@@ -65,8 +65,9 @@ public final class CronCommand {
             sender.send(messages.get("list-empty"));
         }
         for (CronJob job : config.jobs()) {
-            sender.send(messages.get("list-entry", "%state%", job.enabled() ? "&a●" : "&c●", "%name%", job.name(),
-                "%schedule%", job.scheduleText(), "%commands%", String.valueOf(job.commands().size())));
+            sender.send(messages.get("list-entry", "%state%", messages.get(job.enabled() ? "state-on" : "state-off"),
+                "%name%", job.name(), "%schedule%", job.manual() ? messages.get("schedule-manual") : job.scheduleText(),
+                "%commands%", String.valueOf(job.commands().size())));
         }
     }
 

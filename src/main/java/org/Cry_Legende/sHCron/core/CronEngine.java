@@ -40,11 +40,6 @@ public final class CronEngine {
     private static final Pattern OFFSET = Pattern.compile(
         "^\\+(\\d+)\\s+(.+)$", Pattern.DOTALL);
 
-    /**
-     * Plafond d'une pause ou d'un decalage, en secondes (une heure).
-     */
-    private static final long MAX_WAIT_SECONDS = 3600;
-
     private final Platform platform;
     // Ecrits par le thread principal (start, reload), lus par le thread du tick
     private volatile CronConfig config;
@@ -254,7 +249,7 @@ public final class CronEngine {
                 return;
             }
 
-            Condition condition = Condition.parse(command, MAX_WAIT_SECONDS);
+            Condition condition = Condition.parse(command, config.maxWaitSeconds());
             if (condition != null) {
                 int next = i + 1;
                 if (next >= commands.size()) {
@@ -312,13 +307,15 @@ public final class CronEngine {
     }
 
     /**
-     * Délai lu dans une directive, borné ; un nombre démesuré ne doit pas faire avorter toute la tâche.
+     * Délai lu dans une directive, borné par "max-wait-seconds" ; un nombre démesuré ne doit pas faire avorter toute
+     * la tâche.
      */
-    private static long seconds(String digits) {
+    private long seconds(String digits) {
+        long max = config.maxWaitSeconds();
         try {
-            return Math.min(Long.parseLong(digits), MAX_WAIT_SECONDS);
+            return Math.min(Long.parseLong(digits), max);
         } catch (NumberFormatException e) {
-            return MAX_WAIT_SECONDS;
+            return max;
         }
     }
 
