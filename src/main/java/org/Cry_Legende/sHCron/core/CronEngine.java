@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -54,6 +56,9 @@ public final class CronEngine {
      * Sert uniquement a reprendre une liste de commandes apres une pause.
      */
     private ScheduledExecutorService delayer;
+
+    /** « tâche\ncommande » déjà signalées depuis le démarrage. */
+    private final Set<String> warned = ConcurrentHashMap.newKeySet();
 
     public CronEngine(Platform platform) {
         this.platform = platform;
@@ -219,11 +224,7 @@ public final class CronEngine {
                 }
                 final String toRun = actual;
                 delayer().schedule(() -> {
-                    try {
-                        platform.dispatchConsole(toRun);
-                    } catch (Exception e) {
-                        platform.error("[" + jobName + "] echec de \"" + firstLine(toRun) + "\"", e);
-                    }
+                    dispatch(jobName, toRun);
                 }, seconds, TimeUnit.SECONDS);
                 continue;
             }
@@ -266,12 +267,50 @@ public final class CronEngine {
             if (config.logExecutions()) {
                 platform.info("[" + jobName + "] > " + firstLine(command));
             }
-            try {
-                platform.dispatchConsole(command);
-            } catch (Exception e) {
-                platform.error("[" + jobName + "] echec de \"" + firstLine(command) + "\"", e);
-            }
+            dispatch(jobName, command);
         }
+    }
+
+    /** Lance une commande et prévient, une fois par tâche et par démarrage, si personne ne la connaît. */
+    private void dispatch(String jobName, String command) {
+        try {
+            platform.dispatch(command).whenComplete((found, error) -> {
+                if (error != null) {
+                    platform.error("[" + jobName + "] echec de \"" + firstLine(command) + "\"", error);
+                } else if (Boolean.FALSE.equals(found)) {
+                    String label = label(command, config.maxWaitSeconds());
+                    if (warned.add(jobName + "\n" + label)) {
+                        platform.warn("Tâche \"" + jobName + "\" : commande inconnue sur ce serveur, \""
+                            + firstLine(command) + "\"");
+                    }
+                }
+            });
+        } catch (Exception e) {
+            platform.error("[" + jobName + "] echec de \"" + firstLine(command) + "\"", e);
+        }
+    }
+
+    /**
+     * Le nom de la commande d'une ligne de tâche (« +5 /tm broadcast x » donne « tm ») ; null pour une pause, une attente
+     * ou un nom écrit avec un placeholder.
+     */
+    public static String label(String line, long maxWaitSeconds) {
+        String text = line.trim();
+        Matcher offset = OFFSET.matcher(text);
+        if (offset.matches()) {
+            text = offset.group(2).trim();
+        } else if (WAIT.matcher(text).matches() || Condition.parse(text, maxWaitSeconds) != null) {
+            return null;
+        }
+        if (text.startsWith("/")) {
+            text = text.substring(1);
+        }
+        String first = text.split("\\s+", 2)[0].toLowerCase(java.util.Locale.ROOT);
+        return first.isEmpty() || first.indexOf('%') >= 0 ? null : first;
+    }
+
+    public boolean commandExists(String label) {
+        return platform.commandExists(label);
     }
 
     /**

@@ -23,7 +23,7 @@ import java.util.List;
 @Plugin(
     id = "shcron",
     name = "SHCron",
-    version = "1.5",
+    version = "1.6.0",
     description = "Planificateur de commandes",
     authors = {"Cry_Legende"}
 )
@@ -87,7 +87,17 @@ public final class SHCronVelocity implements Platform {
 
     @Override
     public void dispatchConsole(String command) {
-        proxy.getCommandManager().executeAsync(proxy.getConsoleCommandSource(), command);
+        dispatch(command);
+    }
+
+    @Override
+    public java.util.concurrent.CompletableFuture<Boolean> dispatch(String command) {
+        return proxy.getCommandManager().executeAsync(proxy.getConsoleCommandSource(), command);
+    }
+
+    @Override
+    public boolean commandExists(String label) {
+        return proxy.getCommandManager().hasCommand(label);
     }
 
     @Override
@@ -120,6 +130,12 @@ public final class SHCronVelocity implements Platform {
                 @Override
                 public void send(String legacyText) {
                     source.sendMessage(LEGACY.deserialize(legacyText));
+                }
+
+                @Override
+                public void send(String legacyText, String hover) {
+                    source.sendMessage(LEGACY.deserialize(legacyText)
+                        .hoverEvent(net.kyori.adventure.text.event.HoverEvent.showText(LEGACY.deserialize(hover))));
                 }
 
                 @Override

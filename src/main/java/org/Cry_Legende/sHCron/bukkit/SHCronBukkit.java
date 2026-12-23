@@ -1,5 +1,7 @@
 package org.Cry_Legende.sHCron.bukkit;
 
+import net.kyori.adventure.text.event.HoverEvent;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.Cry_Legende.sHCron.core.CronCommand;
 import org.Cry_Legende.sHCron.core.CronEngine;
 import org.Cry_Legende.sHCron.core.Platform;
@@ -15,6 +17,8 @@ import java.nio.file.Path;
 import java.util.List;
 
 public final class SHCronBukkit extends JavaPlugin implements Platform, TabExecutor {
+
+    private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.legacyAmpersand();
 
     private CronEngine engine;
     private CronCommand cronCommand;
@@ -105,8 +109,29 @@ public final class SHCronBukkit extends JavaPlugin implements Platform, TabExecu
         if (!isEnabled()) {
             return;
         }
-        Bukkit.getScheduler().runTask(this,
-            () -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), applyPlaceholders(command)));
+        dispatch(command);
+    }
+
+    @Override
+    public java.util.concurrent.CompletableFuture<Boolean> dispatch(String command) {
+        java.util.concurrent.CompletableFuture<Boolean> found = new java.util.concurrent.CompletableFuture<>();
+        if (!isEnabled()) {
+            found.complete(true);
+            return found;
+        }
+        Bukkit.getScheduler().runTask(this, () -> {
+            try {
+                found.complete(Bukkit.dispatchCommand(Bukkit.getConsoleSender(), applyPlaceholders(command)));
+            } catch (RuntimeException e) {
+                found.completeExceptionally(e);
+            }
+        });
+        return found;
+    }
+
+    @Override
+    public boolean commandExists(String label) {
+        return Bukkit.getCommandMap().getCommand(label) != null;
     }
 
     @Override
@@ -146,6 +171,11 @@ public final class SHCronBukkit extends JavaPlugin implements Platform, TabExecu
             @Override
             public void send(String legacyText) {
                 sender.sendMessage(ChatColor.translateAlternateColorCodes('&', legacyText));
+            }
+
+            @Override
+            public void send(String legacyText, String hover) {
+                sender.sendMessage(LEGACY.deserialize(legacyText).hoverEvent(HoverEvent.showText(LEGACY.deserialize(hover))));
             }
 
             @Override

@@ -26,11 +26,13 @@ Utilisé sur : **Opale · Lobby · Login · Proxy**.
 
 | Commande | Alias | Description | Permission |
 |---|---|---|---|
-| `/shcron list` | — | Liste les tâches (état, expression cron, nombre de commandes). | `shcron.admin.list` |
+| `/shcron list` | — | Liste les tâches, la prochaine d'abord : état, prochaine exécution en clair (« demain à 5 h 55 »), nombre de commandes ; le code cron au survol. Une ligne rouge signale une commande qui n'existe pas sur ce serveur. | `shcron.admin.list` |
 | `/shcron run <tâche>` | — | Déclenche une tâche tout de suite. | `shcron.admin.run` |
 | `/shcron reload` | — | Relit `config.yml` et `messages.yml`. Un fichier illisible ne change rien : les tâches en place continuent. | `shcron.admin.reload` |
 
 Sans argument, ou avec une sous-commande inconnue, une ligne d'usage ne liste que les sous-commandes permises à l'expéditeur. Les trois sous-commandes marchent depuis la console, sur Paper comme sur Velocity.
+
+Une tâche dont la commande n'existe pas écrit un avertissement en console au moment où elle part (une fois par tâche et par démarrage) ; sur Opale, SHEntretien le reprend.
 
 ## Permissions
 

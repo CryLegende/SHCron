@@ -1,6 +1,9 @@
 package org.Cry_Legende.sHCron.core;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.BitSet;
 import java.util.Locale;
 
@@ -150,18 +153,47 @@ public final class CronExpression {
      * Vrai si l'instant donne (a la minute pres) correspond a l'expression.
      */
     public boolean matches(ZonedDateTime time) {
-        if (!minutes.get(time.getMinute())) return false;
-        if (!hours.get(time.getHour())) return false;
-        if (!months.get(time.getMonthValue())) return false;
+        return minutes.get(time.getMinute()) && hours.get(time.getHour()) && dayMatches(time.toLocalDate());
+    }
 
-        boolean domHit = daysOfMonth.get(time.getDayOfMonth());
-        // DayOfWeek.getValue() : lundi=1 .. dimanche=7 ; cron veut dimanche=0
-        boolean dowHit = daysOfWeek.get(time.getDayOfWeek().getValue() % 7);
-
-        if (domRestricted && dowRestricted) {
-            return domHit || dowHit;
+    /**
+     * La prochaine minute qui correspond, strictement après {@code after}, dans son fuseau ; null s'il n'y en a pas avant
+     * huit ans (30 février). Parcourt les jours puis les heures permises, jamais minute par minute. Une heure qui n'existe
+     * pas (passage à l'heure d'été) est sautée, comme le moteur la saute.
+     */
+    public ZonedDateTime next(ZonedDateTime after) {
+        ZonedDateTime floor = after.truncatedTo(ChronoUnit.MINUTES);
+        LocalDate day = floor.toLocalDate();
+        for (int i = 0; i < 366 * 8; i++, day = day.plusDays(1)) {
+            if (!dayMatches(day)) {
+                continue;
+            }
+            for (int h = hours.nextSetBit(0); h >= 0; h = hours.nextSetBit(h + 1)) {
+                for (int m = minutes.nextSetBit(0); m >= 0; m = minutes.nextSetBit(m + 1)) {
+                    LocalDateTime local = day.atTime(h, m);
+                    ZonedDateTime time = ZonedDateTime.of(local, floor.getZone());
+                    if (!time.toLocalDateTime().equals(local)) {
+                        continue;
+                    }
+                    if (time.isAfter(floor)) {
+                        return time;
+                    }
+                    ZonedDateTime again = time.withLaterOffsetAtOverlap();
+                    if (again.isAfter(floor)) {
+                        return again;
+                    }
+                }
+            }
         }
-        return domHit && dowHit;
+        return null;
+    }
+
+    private boolean dayMatches(LocalDate day) {
+        if (!months.get(day.getMonthValue())) return false;
+        boolean domHit = daysOfMonth.get(day.getDayOfMonth());
+        // DayOfWeek.getValue() : lundi=1 .. dimanche=7 ; cron veut dimanche=0
+        boolean dowHit = daysOfWeek.get(day.getDayOfWeek().getValue() % 7);
+        return domRestricted && dowRestricted ? domHit || dowHit : domHit && dowHit;
     }
 
     @Override

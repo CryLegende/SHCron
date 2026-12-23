@@ -23,6 +23,19 @@ public interface Platform {
     void dispatchConsole(String command);
 
     /**
+     * Comme {@link #dispatchConsole}, et dit si la commande existait : faux, personne ne la connaît sur ce serveur.
+     */
+    default java.util.concurrent.CompletableFuture<Boolean> dispatch(String command) {
+        dispatchConsole(command);
+        return java.util.concurrent.CompletableFuture.completedFuture(true);
+    }
+
+    /** Vrai si une commande de ce nom (sans « / », en minuscules) est enregistrée en ce moment. */
+    default boolean commandExists(String label) {
+        return true;
+    }
+
+    /**
      * Resout les placeholders d'un texte, hors commande (directive "until").
      * Sans systeme de placeholders sur la plateforme, le texte revient tel quel.
      */

@@ -3,7 +3,7 @@
 # Variables :
 #   %subcommands%  sous-commandes que l'expéditeur peut utiliser, séparées par |
 #   %zone%         fuseau horaire des tâches
-#   %state% %name% %schedule% %commands%   tâche : état (●), nom, expression cron, nombre de commandes
+#   %state% %name% %schedule% %commands%   tâche : état (●), nom, prochaine exécution, nombre de commandes
 #   %active% %total%   tâches actives et nombre total de tâches
 #   %detail%       tâche ignorée au rechargement et raison
 #   %file% %error%     fichier illisible et première ligne de son erreur
@@ -16,7 +16,22 @@ list-entry: "&7  %state% &f%name% &8| &b%schedule% &8| &7%commands% cmd"
 # %state% d'une tâche active, d'une tâche désactivée, et %schedule% d'une tâche sans horaire (cron: manual)
 state-on: "&a●"
 state-off: "&c●"
-schedule-manual: "manual"
+schedule-manual: "lancée à la main"
+# %schedule% d'une tâche désactivée, et le code cron montré au survol d'une ligne de /shcron list
+schedule-off: "désactivée"
+list-hover: "&7Code cron &f%cron%"
+# Ligne sous une tâche dont une commande n'existe pas sur ce serveur
+list-unknown: "&c     ✘ Commande inconnue sur ce serveur : %command%"
+# Prochaine exécution (%schedule% d'une tâche active). %time% : l'heure, sous l'une des deux formes ci-dessous.
+# %weekday% %day% %month% %year% : le jour. next-day : dans les 4 semaines ; next-month : plus loin dans l'année.
+next-today: "aujourd'hui à %time%"
+next-tomorrow: "demain à %time%"
+next-day: "%weekday% %day% à %time%"
+next-month: "%weekday% %day% %month% à %time%"
+next-year: "le %day% %month% %year% à %time%"
+next-never: "jamais"
+time-round: "%hour% h"
+time-full: "%hour% h %minute%"
 reload-ok: "&7&l« &a&lSH &8&l» &7Configuration &arechargée &7: &a%active% &7tâche(s) active(s) sur &a%total%&7. Les clés de &bstartup &7et les décalages déjà programmés ne sont pas rejoués."
 reload-warning: "&8• &e%detail%"
 reload-error: "&7&l« &c&lSH &8&l» &7Rechargement annulé, &cles tâches en place continuent&7. Fichier &c%file%&7 : &c%error%"

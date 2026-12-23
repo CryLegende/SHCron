@@ -1,8 +1,14 @@
 package org.Cry_Legende.sHCron.core;
 
+import java.time.ZonedDateTime;
+import java.time.format.TextStyle;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /** /shcron list|reload|run, commun à Paper et à Velocity. */
 public final class CronCommand {
@@ -13,6 +19,11 @@ public final class CronCommand {
         void send(String legacyText);
 
         boolean has(String permission);
+
+        /** Le même envoi avec un texte au survol (en codes &) ; la console ne montre que le texte. */
+        default void send(String legacyText, String hover) {
+            send(legacyText);
+        }
     }
 
     private static final String ADMIN = "shcron.admin";
@@ -64,11 +75,47 @@ public final class CronCommand {
         if (config.jobs().isEmpty()) {
             sender.send(messages.get("list-empty"));
         }
+        ZonedDateTime now = ZonedDateTime.now(config.zone());
+        Map<CronJob, ZonedDateTime> next = new HashMap<>();
         for (CronJob job : config.jobs()) {
-            sender.send(messages.get("list-entry", "%state%", messages.get(job.enabled() ? "state-on" : "state-off"),
-                "%name%", job.name(), "%schedule%", job.manual() ? messages.get("schedule-manual") : job.scheduleText(),
-                "%commands%", String.valueOf(job.commands().size())));
+            if (job.enabled() && !job.manual()) {
+                next.put(job, job.schedule().next(now));
+            }
         }
+        // Par prochaine exécution, puis les tâches sans horaire, puis les tâches éteintes
+        List<CronJob> jobs = new ArrayList<>(config.jobs());
+        jobs.sort(Comparator.<CronJob>comparingInt(job -> !job.enabled() ? 2 : next.get(job) == null ? 1 : 0)
+            .thenComparing(job -> next.get(job) == null ? 0L : next.get(job).toEpochSecond()));
+        for (CronJob job : jobs) {
+            String when = !job.enabled() ? messages.get("schedule-off")
+                : job.manual() ? messages.get("schedule-manual") : when(messages, now, next.get(job));
+            sender.send(messages.get("list-entry", "%state%", messages.get(job.enabled() ? "state-on" : "state-off"),
+                "%name%", job.name(), "%schedule%", when, "%commands%", String.valueOf(job.commands().size())),
+                messages.get("list-hover", "%cron%", job.scheduleText()));
+            if (!job.enabled()) {
+                continue;
+            }
+            job.commands().stream().map(line -> CronEngine.label(line, config.maxWaitSeconds()))
+                .filter(label -> label != null && !engine.commandExists(label)).distinct()
+                .forEach(label -> sender.send(messages.get("list-unknown", "%command%", label)));
+        }
+    }
+
+    /** « demain à 5 h 55 », « lundi 28 à 20 h » ; les formes sont dans messages.yml. */
+    static String when(CronMessages messages, ZonedDateTime now, ZonedDateTime next) {
+        if (next == null) {
+            return messages.get("next-never");
+        }
+        String time = messages.get(next.getMinute() == 0 ? "time-round" : "time-full", "%hour%",
+            String.valueOf(next.getHour()), "%minute%", String.format("%02d", next.getMinute()));
+        long days = ChronoUnit.DAYS.between(now.toLocalDate(), next.toLocalDate());
+        String key = days == 0 ? "next-today" : days == 1 ? "next-tomorrow" : days < 28 ? "next-day"
+            : next.getYear() == now.getYear() ? "next-month" : "next-year";
+        return messages.get(key, "%time%", time,
+            "%weekday%", next.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.FRANCE),
+            "%day%", next.getDayOfMonth() == 1 ? "1er" : String.valueOf(next.getDayOfMonth()),
+            "%month%", next.getMonth().getDisplayName(TextStyle.FULL, Locale.FRANCE),
+            "%year%", String.valueOf(next.getYear()));
     }
 
     private void reload(Sender sender) {
