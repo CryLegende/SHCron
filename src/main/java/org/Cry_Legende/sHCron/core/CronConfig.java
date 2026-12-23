@@ -81,13 +81,13 @@ public final class CronConfig {
         String text;
         try {
             text = Files.readString(file, StandardCharsets.UTF_8);
-            new Yaml().load(text);
+            new Yaml().load(FusionYaml.lecteur(text));
         } catch (Exception e) {
             throw new ConfigError("config.yml", e);
         }
         text = FichierYaml.completer(platform, file, "config.yml", text, CONTENT);
         try {
-            Object loaded = new Yaml().load(text);
+            Object loaded = new Yaml().load(FusionYaml.lecteur(text));
             if (loaded instanceof Map<?, ?> m) {
                 root = (Map<String, Object>) m;
             }

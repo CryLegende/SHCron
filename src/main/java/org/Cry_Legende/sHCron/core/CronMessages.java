@@ -52,14 +52,14 @@ public final class CronMessages {
         String text;
         try {
             text = Files.readString(file, StandardCharsets.UTF_8);
-            new Yaml().load(text);
+            new Yaml().load(FusionYaml.lecteur(text));
         } catch (Exception e) {
             throw new ConfigError("messages.yml", e);
         }
         text = FichierYaml.completer(platform, file, "messages.yml", text);
         try {
             Map<String, String> read = new HashMap<>(bundled);
-            read.putAll(flatten(new Yaml().load(text)));
+            read.putAll(flatten(new Yaml().load(FusionYaml.lecteur(text))));
             return read;
         } catch (Exception e) {
             throw new ConfigError("messages.yml", e);
